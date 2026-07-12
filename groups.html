@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groups — Aunua Grow Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.groups-layout { display:flex; height:100%; overflow:hidden; }
+
+/* Left list */
+.groups-list-panel { width:280px; border-right:1px solid var(--border); background:white; display:flex; flex-direction:column; flex-shrink:0; overflow:hidden; }
+.groups-list-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.groups-list-header-title { font-weight:600; font-size:14px; color:var(--aunua-navy); }
+.groups-search { padding:10px 16px; border-bottom:1px solid var(--border); }
+.groups-scroll { flex:1; overflow-y:auto; }
+
+.group-item { display:flex; gap:12px; padding:12px 16px; cursor:pointer; align-items:center; border-bottom:1px solid var(--border); transition:background 0.15s; }
+.group-item:hover,.group-item.active { background:var(--aunua-green-light); }
+.group-avatar-sq { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:white; flex-shrink:0; letter-spacing:0.5px; }
+.group-item-info { flex:1; min-width:0; }
+.group-item-name { font-size:14px; font-weight:500; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.group-item-preview { font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.group-count-pill { font-size:11px; color:var(--text-muted); flex-shrink:0; }
+
+/* Center chat */
+.group-chat-container { flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden; background:var(--surface); }
+.group-empty-state { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); text-align:center; padding:40px; }
+.group-chat-view { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.group-chat-header { padding:13px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; background:white; flex-shrink:0; }
+.group-chat-header-info { flex:1; min-width:0; }
+.group-chat-title { font-weight:600; font-size:15px; color:var(--text-primary); }
+.group-chat-subtitle { font-size:12px; color:var(--text-muted); margin-top:1px; }
+.group-header-btns { display:flex; gap:6px; align-items:center; }
+
+.group-messages { flex:1; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; gap:10px; }
+.group-msg { display:flex; gap:10px; align-items:flex-start; max-width:78%; }
+.group-msg.own { align-self:flex-end; flex-direction:row-reverse; }
+.group-msg.other { align-self:flex-start; }
+.group-msg-content { display:flex; flex-direction:column; }
+.group-msg.own .group-msg-content { align-items:flex-end; }
+.group-sender-label { font-size:11px; font-weight:600; color:var(--text-secondary); margin-bottom:3px; padding:0 4px; }
+.group-msg.own .group-sender-label { display:none; }
+.group-msg-bubble { padding:9px 14px; border-radius:16px; font-size:14px; line-height:1.5; }
+.group-msg.other .group-msg-bubble { background:white; border:1px solid var(--border); border-bottom-left-radius:4px; color:var(--text-primary); }
+.group-msg.own .group-msg-bubble { background:var(--aunua-green); color:white; border-bottom-right-radius:4px; }
+.group-msg-time { font-size:11px; color:var(--text-muted); margin-top:3px; padding:0 4px; }
+.msg-system { text-align:center; font-size:12px; color:var(--text-muted); padding:4px 0; font-style:italic; }
+
+.group-chat-input-area { padding:14px 20px; border-top:1px solid var(--border); background:white; display:flex; gap:10px; flex-shrink:0; }
+
+/* Right info panel */
+.group-info-panel { width:270px; border-left:1px solid var(--border); background:white; flex-shrink:0; display:none; flex-direction:column; overflow-y:auto; }
+.group-info-panel.open { display:flex; }
+.group-info-top { padding:22px 20px; border-bottom:1px solid var(--border); text-align:center; }
+.group-info-name { font-family:var(--font-display); font-size:17px; color:var(--aunua-navy); margin:12px 0 6px; }
+.group-info-desc { font-size:13px; color:var(--text-secondary); line-height:1.6; }
+.group-info-section { padding:14px 20px; border-bottom:1px solid var(--border); }
+.group-info-section-title { font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); font-weight:600; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; }
+.group-member-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); }
+.group-member-row:last-child { border-bottom:none; }
+.remove-btn { background:none; border:none; color:var(--text-muted); cursor:pointer; padding:3px 6px; border-radius:4px; font-size:13px; transition:all 0.15s; }
+.remove-btn:hover { background:var(--aunua-coral-light); color:var(--aunua-coral); }
+
+/* Admin dropdown */
+.adrop-wrap { position:relative; }
+.adrop-menu { position:fixed; background:white; border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-md); min-width:200px; z-index:300; overflow:hidden; display:none; animation:fadeInUp 0.15s ease; }
+.adrop-menu.open { display:block; }
+.adrop-item { display:flex; align-items:center; gap:10px; padding:10px 14px; font-size:13px; color:var(--text-primary); cursor:pointer; transition:background 0.15s; border:none; background:none; width:100%; text-align:left; font-family:var(--font-body); }
+.adrop-item:hover { background:var(--surface2); }
+.adrop-item.danger { color:var(--aunua-coral); }
+.adrop-item.danger:hover { background:var(--aunua-coral-light); }
+.adrop-divider { border:none; border-top:1px solid var(--border); margin:4px 0; }
+
+/* Modals */
+.modal-overlay { position:fixed; inset:0; background:rgba(13,20,26,0.5); display:none; align-items:center; justify-content:center; z-index:1000; padding:24px; }
+.modal-overlay.open { display:flex; }
+.modal { background:white; border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); width:100%; max-width:500px; overflow:hidden; animation:modalIn 0.2s ease; }
+@keyframes modalIn { from{opacity:0;transform:scale(0.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-header { padding:20px 24px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-family:var(--font-display); font-size:20px; color:var(--aunua-navy); }
+.modal-close { background:none; border:none; font-size:22px; color:var(--text-muted); cursor:pointer; line-height:1; padding:0; }
+.modal-close:hover { color:var(--text-primary); }
+.modal-body { padding:22px 24px; max-height:60vh; overflow-y:auto; }
+.modal-footer { padding:14px 24px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+
+/* Member checkboxes */
+.mcheck-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm); cursor:pointer; transition:background 0.15s; user-select:none; }
+.mcheck-row:hover { background:var(--surface); }
+.mcheck-row input[type="checkbox"] { width:16px; height:16px; accent-color:var(--aunua-green); cursor:pointer; flex-shrink:0; }
+
+/* Manage members rows */
+.mmanage-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.mmanage-row:last-child { border-bottom:none; }
+
+.msg-date-div { text-align:center; font-size:11px; color:var(--text-muted); padding:4px 0; display:flex; align-items:center; gap:10px; }
+.msg-date-div::before,.msg-date-div::after { content:''; flex:1; border-top:1px solid var(--border); }
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="landing-logo">
+        <div class="logo-mark" style="width:30px;height:30px;font-size:16px">A</div>
+        <div>
+          <div class="logo-text" style="font-size:15px">Aunua GT</div>
+          <div class="logo-tag" style="font-size:9px">Grow Together</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">Main</div>
+        <a href="dashboard.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="dashboard.html#review" class="nav-item" id="nav-review" style="display:none">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1a5 5 0 0 1 2.5 9.33V12H5.5v-1.67A5 5 0 0 1 8 1z"/><path d="M6 12h4M7 14h2"/></svg>
+          Review Ideas
+          <span class="nav-badge">3</span>
+        </a>
+        <a href="collaboration.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="8" cy="4" r="2"/></svg>
+          Collaboration
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Connect</div>
+        <a href="messages.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2h12v9H9l-3 3v-3H2z"/></svg>
+          Messages
+        </a>
+        <a href="groups.html" class="nav-item active">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="2.5"/><circle cx="12" cy="5" r="2"/><path d="M1 14c0-2.5 1.8-4 4-4s4 1.5 4 4"/><path d="M15 13.5c0-2-1.3-3-3-3"/></svg>
+          Groups
+        </a>
+        <a href="meetings.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="14" height="13" rx="1"/><path d="M5 1v2M11 1v2M1 6h14"/></svg>
+          Meetings
+        </a>
+        <a href="dashboard.html#members" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="3"/><path d="M1 14c0-2.2 1.8-4 4-4s4 1.8 4 4"/><circle cx="12" cy="5" r="2"/><path d="M10 14c0-1.5 1-2.7 2-3"/></svg>
+          Members
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Account</div>
+        <a href="dashboard.html#profile" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+          My Profile
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-user" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" id="sidebar-avatar">SM</div>
+        <div style="min-width:0">
+          <div class="user-name" id="sidebar-name">Loading…</div>
+          <div class="user-role" id="sidebar-role">Member</div>
+        </div>
+      </div>
+      <button onclick="signOut()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:8px 12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:rgba(255,255,255,0.75);font-size:13px;font-family:var(--font-body);cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.14)';this.style.color='white'" onmouseout="this.style.background='rgba(255,255,255,0.08)';this.style.color='rgba(255,255,255,0.75)'">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H2v12h4M11 5l4 3-4 3M5 8h10"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" style="overflow:hidden;padding:0;display:flex;flex-direction:column">
+    <div class="groups-layout" style="flex:1;overflow:hidden">
+
+      <!-- LEFT: Groups List -->
+      <div class="groups-list-panel">
+        <div class="groups-list-header">
+          <div class="groups-list-header-title">Groups</div>
+          <button id="btn-create" class="btn btn-primary btn-sm" onclick="openCreateModal()" style="display:none;font-size:12px;padding:5px 12px">+ New</button>
+        </div>
+        <div class="groups-search">
+          <input class="search-input" placeholder="Search groups…" oninput="renderList(this.value)" />
+        </div>
+        <div class="groups-scroll" id="groups-scroll"></div>
+      </div>
+
+      <!-- CENTER: Chat -->
+      <div class="group-chat-container">
+        <div class="group-empty-state" id="group-empty">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="margin-bottom:16px;opacity:0.25"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="19" cy="7" r="3"/><path d="M23 21v-1.5a3 3 0 0 0-2-2.83"/></svg>
+          <div style="font-size:15px;font-weight:500;margin-bottom:6px;color:var(--text-secondary)">Select a group to start</div>
+          <div style="font-size:13px">Choose a group from the list on the left</div>
+        </div>
+        <div class="group-chat-view" id="group-chat-view" style="display:none">
+          <div class="group-chat-header" id="group-chat-header"></div>
+          <div class="group-messages" id="group-messages"></div>
+          <div class="group-chat-input-area">
+            <input class="chat-input" id="group-input" placeholder="Message the group…" onkeydown="if(event.key==='Enter')sendMsg()" />
+            <button class="btn-icon" onclick="sendMsg()">
+              <svg viewBox="0 0 16 16" stroke-width="2"><path d="M14 8L2 2l2 6-2 6z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Info Panel -->
+      <div class="group-info-panel" id="group-info-panel">
+        <div class="group-info-top" id="info-top"></div>
+        <div class="group-info-section" id="info-members"></div>
+        <div class="group-info-section" id="info-meta"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Admin dropdown (portal) -->
+<div id="adrop" class="adrop-menu">
+  <button class="adrop-item" onclick="openEditModal()">✏️ Edit name & description</button>
+  <button class="adrop-item" onclick="openMembersModal()">👥 Manage members</button>
+  <hr class="adrop-divider">
+  <button class="adrop-item danger" onclick="openDeleteModal()">🗑 Delete group</button>
+</div>
+
+<!-- MODAL: Create / Edit Group -->
+<div class="modal-overlay" id="modal-group">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="mg-title">Create Group</div>
+      <button class="modal-close" onclick="closeModal('modal-group')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Group name *</label>
+        <input type="text" id="mg-name" placeholder="e.g. Youth Leaders" />
+      </div>
+      <div class="form-group" style="margin-bottom:18px">
+        <label>Description</label>
+        <textarea id="mg-desc" rows="3" placeholder="What is this group about?"></textarea>
+      </div>
+      <div id="mg-members-section">
+        <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:10px">Add members</label>
+        <div id="mg-member-list" style="display:flex;flex-direction:column;gap:2px"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-group')">Cancel</button>
+      <button class="btn btn-navy btn-sm" id="mg-submit" onclick="submitGroupModal()">Create Group</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Delete -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">Delete Group</div>
+      <button class="modal-close" onclick="closeModal('modal-delete')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);line-height:1.7">Are you sure you want to delete <strong id="del-name" style="color:var(--aunua-navy)"></strong>? All messages will be permanently lost and cannot be recovered.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-delete')">Cancel</button>
+      <button class="btn btn-sm" onclick="executeDelete()" style="background:var(--aunua-coral);color:white;border:none;border-radius:var(--radius-sm);font-family:var(--font-body);cursor:pointer;padding:7px 16px;font-size:13px;font-weight:500">Delete Group</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Manage Members -->
+<div class="modal-overlay" id="modal-members">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="mm-title">Manage Members</div>
+      <button class="modal-close" onclick="closeModal('modal-members')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:20px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);font-weight:600;margin-bottom:10px">Current Members</div>
+        <div id="mm-current"></div>
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);font-weight:600;margin-bottom:10px">Add Members</div>
+        <div id="mm-add"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-navy btn-sm" onclick="closeModal('modal-members')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+// ===== FIREBASE REALTIME GROUPS =====
+
+// ===== GLOBALS =====
+let GROUPS      = [];
+let allUsers    = {};
+let CUR         = null;
+let EDIT_ID     = null;
+let DEL_ID      = null;
+let INFO_OPEN   = false;
+let isAdmin     = false;
+let ME          = null;
+let groupsUnsub   = null;
+let messagesUnsub = null;
+
+const COLORS = ['#31A050','#367DF9','#BA7517','#D85A30','#7B5EA7','#24803E','#0D141A'];
+
+function getInitials(name) { return name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(''); }
+function fmtTime(ts)      { if (!ts) return ''; const d=ts.toDate?ts.toDate():new Date(ts.seconds*1000); return 'Today '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+
+// ===== BOOT =====
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href = 'signin.html'; return; }
+  ME = JSON.parse(localStorage.getItem('agtUser'));
+  if (!ME) { window.location.href = 'signin.html'; return; }
+  isAdmin = !!ME.isAdmin;
+
+  const parts = ME.name.split(' ');
+  document.getElementById('sidebar-avatar').textContent = ME.initials;
+  document.getElementById('sidebar-name').textContent   = parts[0]+' '+(parts[1]?.[0]||'')+'.';
+  document.getElementById('sidebar-role').textContent   = ME.role;
+  if (isAdmin) {
+    document.getElementById('nav-review').style.display = 'flex';
+    document.getElementById('btn-create').style.display = 'inline-flex';
+  }
+
+  await loadAllUsers();
+  subscribeGroups();
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.adrop-trigger') && !e.target.closest('#adrop'))
+      document.getElementById('adrop').classList.remove('open');
+  });
+});
+
+async function loadAllUsers() {
+  try { const s = await db.collection('users').get(); s.forEach(d => { allUsers[d.id] = { uid: d.id, ...d.data() }; }); }
+  catch(e) { console.warn('loadAllUsers', e); }
+}
+
+function subscribeGroups() {
+  if (groupsUnsub) groupsUnsub();
+  groupsUnsub = db.collection('groups').orderBy('name').onSnapshot(snap => {
+    GROUPS = []; snap.forEach(d => GROUPS.push({ id: d.id, ...d.data() }));
+    const q = document.querySelector('.groups-search input')?.value || '';
+    renderList(q);
+    if (CUR) { const g = GROUPS.find(x => x.id === CUR); if (g) renderChat(g); }
+  }, e => console.warn('groups snap', e));
+}
+
+function subscribeMessages(gid) {
+  if (messagesUnsub) messagesUnsub();
+  messagesUnsub = db.collection('groups').doc(gid).collection('messages').orderBy('timestamp')
+    .onSnapshot(snap => { const ms = []; snap.forEach(d => ms.push({ id: d.id, ...d.data() })); renderMessages(ms); }, e => console.warn('msg snap', e));
+}
+
+function renderList(q) {
+  let gs = [...GROUPS];
+  if (!isAdmin) gs = gs.filter(g => (g.members||[]).some(m => m.uid === ME.uid));
+  if (q) gs = gs.filter(g => g.name.toLowerCase().includes(q.toLowerCase()));
+  const el = document.getElementById('groups-scroll');
+  if (!gs.length) {
+    const msg = q ? 'No results' : (isAdmin ? 'No groups yet — click + New to create one.' : 'You have not been added to any groups yet.');
+    el.innerHTML = `<div style="padding:24px;text-align:center;font-size:13px;color:var(--text-muted)">${msg}</div>`; return;
+  }
+  el.innerHTML = gs.map(g => {
+    const cnt = (g.members||[]).length;
+    return `<div class="group-item${CUR===g.id?' active':''}" onclick="selectGroup('${g.id}')" data-gid="${g.id}">
+      <div class="group-avatar-sq" style="background:${g.color||'#31A050'}">${g.initials||'G'}</div>
+      <div class="group-item-info">
+        <div class="group-item-name">${g.name}</div>
+        <div class="group-item-preview">${g.lastMessage||'No messages yet'}</div>
+      </div>
+      <div class="group-count-pill">${cnt} 👤</div>
+    </div>`;
+  }).join('');
+}
+
+function selectGroup(id) {
+  CUR = id;
+  document.getElementById('group-empty').style.display     = 'none';
+  document.getElementById('group-chat-view').style.display = 'flex';
+  const g = GROUPS.find(x => x.id === id);
+  if (!g) return;
+  renderChat(g);
+  if (INFO_OPEN) renderInfo(g);
+  subscribeMessages(id);
+  document.querySelectorAll('.group-item').forEach(el => el.classList.toggle('active', el.dataset.gid === id));
+}
+
+function renderChat(g) {
+  const cnt = (g.members||[]).length;
+  document.getElementById('group-chat-header').innerHTML = `
+    <div class="group-avatar-sq" style="background:${g.color};width:38px;height:38px;font-size:13px;border-radius:9px">${g.initials}</div>
+    <div class="group-chat-header-info">
+      <div class="group-chat-title">${g.name}</div>
+      <div class="group-chat-subtitle">${cnt} member${cnt!==1?'s':''}</div>
+    </div>
+    <div class="group-header-btns">
+      <button class="btn btn-outline btn-sm" onclick="toggleInfo()" style="font-size:12px;padding:5px 12px">${INFO_OPEN?'✕ Close':'ℹ Info'}</button>
+      ${isAdmin?`<button class="btn btn-outline btn-sm adrop-trigger" onclick="openAdrop(event)" style="font-size:12px;padding:5px 12px">⚙ Manage</button>`:''}
+    </div>`;
+}
+
+function renderMessages(msgs) {
+  const el = document.getElementById('group-messages');
+  if (!el) return;
+  el.innerHTML = '<div class="msg-date-div">Today</div>';
+  msgs.forEach(m => {
+    const own = m.senderUid === ME.uid;
+    if (m.isSystem) { el.innerHTML += `<div class="msg-system">${m.text}</div>`; return; }
+    const t = fmtTime(m.timestamp);
+    el.innerHTML += `<div class="group-msg ${own?'own':'other'}">
+      ${!own?`<div class="avatar" style="background:${m.senderColor||'#31A050'};width:30px;height:30px;font-size:11px;flex-shrink:0">${m.senderInitials||'?'}</div>`:''}
+      <div class="group-msg-content">
+        ${!own?`<div class="group-sender-label">${m.senderName}</div>`:''}
+        <div class="group-msg-bubble">${m.text}</div>
+        <div class="group-msg-time">${t}</div>
+      </div>
+    </div>`;
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderInfo(g) {
+  const members = g.members||[];
+  document.getElementById('info-top').innerHTML = `
+    <div class="group-avatar-sq" style="background:${g.color};width:56px;height:56px;font-size:18px;border-radius:14px;margin:0 auto">${g.initials}</div>
+    <div class="group-info-name">${g.name}</div>
+    <div class="group-info-desc">${g.description||'No description'}</div>`;
+  document.getElementById('info-members').innerHTML = `
+    <div class="group-info-section-title">Members (${members.length})
+      ${isAdmin?`<button class="btn btn-outline btn-sm" onclick="openMembersModal()" style="font-size:11px;padding:3px 10px">+ Add</button>`:''}
+    </div>` + members.map(m => `<div class="group-member-row">
+      <div class="avatar" style="background:${m.color||'#31A050'};width:28px;height:28px;font-size:11px">${m.initials||'?'}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${m.name}</div><div style="font-size:11px;color:var(--text-muted)">${m.role||'Member'}</div></div>
+      ${(isAdmin&&m.uid!==ME.uid)?`<button class="remove-btn" onclick="doRemoveMember('${m.uid}')" title="Remove">✕</button>`:''}
+    </div>`).join('');
+  const ts = g.createdAt;
+  const ds = ts ? (ts.toDate ? ts.toDate().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}) : ts) : 'Unknown';
+  document.getElementById('info-meta').innerHTML = `
+    <div class="group-info-section-title">Details</div>
+    <div style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px">
+      <div>📅 Created ${ds}</div><div>👤 ${members.length} member${members.length!==1?'s':''}</div>
+    </div>`;
+}
+
+function toggleInfo() {
+  INFO_OPEN = !INFO_OPEN;
+  document.getElementById('group-info-panel').classList.toggle('open', INFO_OPEN);
+  if (INFO_OPEN && CUR) { const g = GROUPS.find(x=>x.id===CUR); if (g) renderInfo(g); }
+  if (CUR) { const g = GROUPS.find(x=>x.id===CUR); if (g) renderChat(g); }
+}
+
+function openAdrop(e) {
+  e.stopPropagation();
+  const drop = document.getElementById('adrop');
+  const r    = e.currentTarget.getBoundingClientRect();
+  drop.style.top = (r.bottom+4)+'px'; drop.style.right = (window.innerWidth-r.right)+'px'; drop.style.left = 'auto';
+  drop.classList.toggle('open');
+}
+
+async function sendMsg() {
+  const inp  = document.getElementById('group-input');
+  const text = inp.value.trim();
+  if (!text || !CUR) return;
+  inp.value = '';
+  try {
+    await db.collection('groups').doc(CUR).collection('messages').add({
+      text: text.replace(/</g,'&lt;'), senderUid: ME.uid, senderName: ME.name,
+      senderInitials: ME.initials, senderColor: ME.color||'#31A050',
+      timestamp: firebase.firestore.FieldValue.serverTimestamp(), isSystem: false
+    });
+    await db.collection('groups').doc(CUR).update({
+      lastMessage: ME.name.split(' ')[0]+': '+text.substring(0,60),
+      lastMessageAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch(e) { showToast('Failed to send — check your connection'); inp.value = text; }
+}
+
+function openCreateModal() {
+  EDIT_ID = null;
+  document.getElementById('mg-title').textContent  = 'Create Group';
+  document.getElementById('mg-submit').textContent = 'Create Group';
+  document.getElementById('mg-name').value = '';
+  document.getElementById('mg-desc').value = '';
+  document.getElementById('mg-members-section').style.display = 'block';
+  buildMemberCheckboxes([ME.uid]);
+  openModal('modal-group');
+}
+
+function buildMemberCheckboxes(existingUids) {
+  const others = Object.values(allUsers).filter(u => u.uid !== ME.uid);
+  document.getElementById('mg-member-list').innerHTML = others.length === 0
+    ? '<div style="font-size:13px;color:var(--text-muted);padding:6px 0">No other registered members yet.</div>'
+    : others.map(u => `<label class="mcheck-row">
+        <input type="checkbox" value="${u.uid}" ${existingUids.includes(u.uid)?'checked':''}>
+        <div class="avatar" style="background:${u.color||'#31A050'};width:28px;height:28px;font-size:11px">${u.initials||'?'}</div>
+        <div><div style="font-size:13px;font-weight:500">${u.name}</div><div style="font-size:11px;color:var(--text-muted)">${u.role||'Member'}</div></div>
+      </label>`).join('');
+}
+
+function openEditModal() {
+  document.getElementById('adrop').classList.remove('open');
+  if (!CUR) return;
+  const g = GROUPS.find(x=>x.id===CUR); if (!g) return;
+  EDIT_ID = CUR;
+  document.getElementById('mg-title').textContent  = 'Edit Group';
+  document.getElementById('mg-submit').textContent = 'Save Changes';
+  document.getElementById('mg-name').value = g.name;
+  document.getElementById('mg-desc').value = g.description||'';
+  document.getElementById('mg-members-section').style.display = 'none';
+  openModal('modal-group');
+}
+
+async function submitGroupModal() {
+  const name = document.getElementById('mg-name').value.trim();
+  if (!name) { showToast('Please enter a group name'); return; }
+  const desc = document.getElementById('mg-desc').value.trim();
+  const btn  = document.getElementById('mg-submit');
+  btn.disabled = true;
+  if (EDIT_ID) {
+    try {
+      await db.collection('groups').doc(EDIT_ID).update({ name, description: desc, initials: getInitials(name) });
+      closeModal('modal-group'); showToast('Group updated!');
+    } catch(e) { showToast('Update failed'); }
+    btn.disabled = false;
+  } else {
+    const checked = [...document.querySelectorAll('#mg-member-list input:checked')].map(c=>c.value);
+    const memberObjs = [{ uid:ME.uid, name:ME.name, initials:ME.initials, color:ME.color||'#31A050', role:ME.role }];
+    checked.forEach(uid => { if (uid!==ME.uid && allUsers[uid]) { const u=allUsers[uid]; memberObjs.push({ uid, name:u.name, initials:u.initials, color:u.color||'#367DF9', role:u.role||'Member' }); } });
+    const color = COLORS[GROUPS.length % COLORS.length];
+    try {
+      const ref = await db.collection('groups').add({ name, description:desc, color, initials:getInitials(name), members:memberObjs,
+        lastMessage:`Welcome to ${name}! 🎉`, createdAt:firebase.firestore.FieldValue.serverTimestamp(), createdBy:ME.uid, lastMessageAt:firebase.firestore.FieldValue.serverTimestamp() });
+      await db.collection('groups').doc(ref.id).collection('messages').add({ text:`Welcome to ${name}! 🎉`,
+        senderUid:ME.uid, senderName:ME.name, senderInitials:ME.initials, senderColor:ME.color||'#31A050',
+        timestamp:firebase.firestore.FieldValue.serverTimestamp(), isSystem:true });
+      closeModal('modal-group'); showToast('Group created!');
+      setTimeout(() => selectGroup(ref.id), 400);
+    } catch(e) { showToast('Failed to create group'); }
+    btn.disabled = false;
+  }
+}
+
+function openDeleteModal() {
+  document.getElementById('adrop').classList.remove('open');
+  if (!CUR) return;
+  DEL_ID = CUR;
+  const g = GROUPS.find(x=>x.id===CUR);
+  document.getElementById('del-name').textContent = g?.name||'this group';
+  openModal('modal-delete');
+}
+
+async function executeDelete() {
+  if (!DEL_ID) return;
+  try {
+    const ms = await db.collection('groups').doc(DEL_ID).collection('messages').get();
+    if (!ms.empty) { const b=db.batch(); ms.forEach(d=>b.delete(d.ref)); await b.commit(); }
+    await db.collection('groups').doc(DEL_ID).delete();
+    CUR=null; DEL_ID=null;
+    closeModal('modal-delete');
+    if (messagesUnsub) { messagesUnsub(); messagesUnsub=null; }
+    document.getElementById('group-chat-view').style.display = 'none';
+    document.getElementById('group-empty').style.display     = 'flex';
+    if (INFO_OPEN) { INFO_OPEN=false; document.getElementById('group-info-panel').classList.remove('open'); }
+    showToast('Group deleted');
+  } catch(e) { showToast('Failed to delete group'); }
+}
+
+function openMembersModal() {
+  document.getElementById('adrop').classList.remove('open');
+  if (!CUR) return;
+  const g = GROUPS.find(x=>x.id===CUR); if (!g) return;
+  document.getElementById('mm-title').textContent = `Manage — ${g.name}`;
+  buildManageModal(g); openModal('modal-members');
+}
+
+function buildManageModal(g) {
+  const members = g.members||[];
+  const uids    = members.map(m=>m.uid);
+  document.getElementById('mm-current').innerHTML = members.map(m => `<div class="mmanage-row">
+    <div class="avatar" style="background:${m.color||'#31A050'};width:28px;height:28px;font-size:11px">${m.initials||'?'}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:500">${m.name}</div><div style="font-size:11px;color:var(--text-muted)">${m.role||'Member'}</div></div>
+    ${m.uid!==ME.uid?`<button class="btn btn-danger btn-sm" onclick="memberAction('remove','${m.uid}')" style="font-size:11px;padding:4px 10px">Remove</button>`:'<span class="badge badge-green" style="font-size:10px">You</span>'}
+  </div>`).join('');
+  const notIn = Object.values(allUsers).filter(u=>!uids.includes(u.uid));
+  document.getElementById('mm-add').innerHTML = notIn.length===0
+    ? '<div style="font-size:13px;color:var(--text-muted);padding:6px 0">All registered members are in this group.</div>'
+    : notIn.map(u=>`<div class="mmanage-row">
+        <div class="avatar" style="background:${u.color||'#31A050'};width:28px;height:28px;font-size:11px">${u.initials||'?'}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">${u.name}</div><div style="font-size:11px;color:var(--text-muted)">${u.role||'Member'}</div></div>
+        <button class="btn btn-green btn-sm" onclick="memberAction('add','${u.uid}')" style="font-size:11px;padding:4px 10px">+ Add</button>
+      </div>`).join('');
+}
+
+async function memberAction(action, uid) {
+  const g = GROUPS.find(x=>x.id===CUR); if (!g) return;
+  const members = g.members||[];
+  if (action==='add') {
+    const u = allUsers[uid]; if (!u || members.some(m=>m.uid===uid)) return;
+    const newM = [...members, {uid, name:u.name, initials:u.initials, color:u.color||'#367DF9', role:u.role||'Member'}];
+    try {
+      await db.collection('groups').doc(CUR).update({ members: newM });
+      await db.collection('groups').doc(CUR).collection('messages').add({ text:`${u.name} was added to the group.`,
+        senderUid:'system', senderName:'System', senderInitials:'S', senderColor:'#31A050',
+        timestamp:firebase.firestore.FieldValue.serverTimestamp(), isSystem:true });
+      showToast(`${u.name} added!`);
+    } catch(e) { showToast('Failed to add member'); }
+  } else {
+    const mem  = members.find(m=>m.uid===uid);
+    const newM = members.filter(m=>m.uid!==uid);
+    try {
+      await db.collection('groups').doc(CUR).update({ members: newM });
+      await db.collection('groups').doc(CUR).collection('messages').add({ text:`${mem?.name||'A member'} was removed from the group.`,
+        senderUid:'system', senderName:'System', senderInitials:'S', senderColor:'#31A050',
+        timestamp:firebase.firestore.FieldValue.serverTimestamp(), isSystem:true });
+      showToast(`${mem?.name||'Member'} removed`);
+    } catch(e) { showToast('Failed to remove member'); }
+  }
+  setTimeout(() => { const upd=GROUPS.find(x=>x.id===CUR); if (upd) { buildManageModal(upd); if (INFO_OPEN) renderInfo(upd); } }, 400);
+}
+
+function doRemoveMember(uid) { memberAction('remove', uid); }
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function signOut() {
+  if (groupsUnsub) groupsUnsub();
+  if (messagesUnsub) messagesUnsub();
+  try { await auth.signOut(); } catch(e) {}
+  localStorage.removeItem('agtUser');
+  window.location.href = 'index.html';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

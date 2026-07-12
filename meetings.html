@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meetings — Aunua Grow Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.attendee-list { max-height:200px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 8px; display:flex; flex-direction:column; gap:2px; }
+.attendee-row  { display:flex; align-items:center; gap:8px; padding:5px 4px; border-radius:6px; cursor:pointer; }
+.attendee-row:hover { background:var(--surface); }
+.attendee-row input[type="checkbox"] { accent-color:var(--aunua-green); width:15px; height:15px; cursor:pointer; flex-shrink:0; }
+.mtg-action-btn { background:none; border:1px solid var(--border); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; transition:all 0.15s; }
+.mtg-action-btn:hover { border-color:var(--border-strong); background:var(--surface); }
+.mtg-action-btn.danger { color:var(--aunua-coral); }
+.mtg-action-btn.danger:hover { border-color:var(--aunua-coral); background:var(--aunua-coral-light); }
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="landing-logo">
+        <div class="logo-mark" style="width:30px;height:30px;font-size:16px">A</div>
+        <div>
+          <div class="logo-text" style="font-size:15px">Aunua GT</div>
+          <div class="logo-tag" style="font-size:9px">Grow Together</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">Main</div>
+        <a href="dashboard.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="dashboard.html#review" class="nav-item" id="nav-review" style="display:none">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1a5 5 0 0 1 2.5 9.33V12H5.5v-1.67A5 5 0 0 1 8 1z"/><path d="M6 12h4M7 14h2"/></svg>
+          Review Ideas
+        </a>
+        <a href="collaboration.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="8" cy="4" r="2"/></svg>
+          Collaboration
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Connect</div>
+        <a href="messages.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2h12v9H9l-3 3v-3H2z"/></svg>
+          Messages
+        </a>
+        <a href="groups.html" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="2.5"/><circle cx="12" cy="5" r="2"/><path d="M1 14c0-2.5 1.8-4 4-4s4 1.5 4 4"/><path d="M15 13.5c0-2-1.3-3-3-3"/></svg>
+          Groups
+        </a>
+        <a href="meetings.html" class="nav-item active">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="14" height="13" rx="1"/><path d="M5 1v2M11 1v2M1 6h14"/></svg>
+          Meetings
+        </a>
+        <a href="dashboard.html#members" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="3"/><path d="M1 14c0-2.2 1.8-4 4-4s4 1.8 4 4"/><circle cx="12" cy="5" r="2"/><path d="M10 14c0-1.5 1-2.7 2-3"/></svg>
+          Members
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Account</div>
+        <a href="dashboard.html#profile" class="nav-item">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+          My Profile
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar-user" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" id="sidebar-avatar"></div>
+        <div style="min-width:0">
+          <div class="user-name" id="sidebar-name">Loading…</div>
+          <div class="user-role" id="sidebar-role">Member</div>
+        </div>
+      </div>
+      <button onclick="signOut()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:8px 12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:rgba(255,255,255,0.75);font-size:13px;font-family:var(--font-body);cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.14)';this.style.color='white'" onmouseout="this.style.background='rgba(255,255,255,0.08)';this.style.color='rgba(255,255,255,0.75)'">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H2v12h4M11 5l4 3-4 3M5 8h10"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="content-header">
+      <div><h1>Meetings</h1><p>Schedule and manage your meetings</p></div>
+      <button id="btn-schedule" class="btn btn-primary btn-sm" onclick="toggleScheduleForm()" style="display:none">+ Schedule Meeting</button>
+    </div>
+    <div class="content-body">
+      <div class="meeting-grid">
+
+        <!-- LEFT: calendar + upcoming -->
+        <div>
+          <div class="calendar-widget">
+            <div class="cal-header">
+              <div class="cal-month" id="cal-month">Loading…</div>
+              <div class="cal-nav">
+                <button class="cal-nav-btn" onclick="calPrev()">‹</button>
+                <button class="cal-nav-btn" onclick="calNext()">›</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calendar"></div>
+          </div>
+          <div class="card mt-4">
+            <div class="card-header">
+              <div class="card-title">Upcoming Meetings</div>
+            </div>
+            <div class="card-body">
+              <div class="upcoming-meetings" id="upcoming-list">
+                <div style="color:var(--text-muted);font-size:13px">Loading…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: schedule form (admin) or info panel (member) -->
+        <div id="schedule-form" style="display:none">
+          <div class="meeting-form">
+            <h3 style="font-family:var(--font-display);font-size:18px;color:var(--aunua-navy);margin-bottom:4px" id="form-heading">Schedule a Meeting</h3>
+            <p id="form-subheading" style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Fill in the details below</p>
+
+            <div class="form-group" style="margin-bottom:14px">
+              <label>Meeting title *</label>
+              <input type="text" id="mtg-title" placeholder="e.g. Project Kickoff" />
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+              <label>Date *</label>
+              <input type="date" id="mtg-date" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+              <div class="form-group">
+                <label>Start time</label>
+                <input type="time" id="mtg-start" value="14:00" />
+              </div>
+              <div class="form-group">
+                <label>End time</label>
+                <input type="time" id="mtg-end" value="15:00" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+              <label>Meeting type</label>
+              <select id="mtg-type">
+                <option>Online (video call)</option>
+                <option>In-person</option>
+                <option>Hybrid</option>
+              </select>
+            </div>
+
+            <!-- Attendees -->
+            <div class="form-group" style="margin-bottom:14px">
+              <label>Attendees</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:8px;padding:6px 0">
+                <input type="checkbox" id="invite-all" onchange="toggleAllAttendees(this.checked)" style="accent-color:var(--aunua-green);width:15px;height:15px">
+                <span style="font-weight:500">Select all members</span>
+              </label>
+              <div class="attendee-list" id="mtg-attendee-list">
+                <div style="font-size:13px;color:var(--text-muted);padding:6px 0">Loading members…</div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:20px">
+              <label>Notes / Agenda</label>
+              <textarea id="mtg-notes" rows="3" placeholder="What will be discussed?"></textarea>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button id="btn-cancel-edit" class="btn btn-outline btn-sm" onclick="cancelEdit()" style="display:none">Cancel edit</button>
+              <button id="btn-submit-mtg" class="btn btn-navy" style="flex:1;justify-content:center" onclick="scheduleMeeting()">Schedule Meeting</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Member info panel -->
+        <div id="member-info-panel" style="display:none">
+          <div class="card">
+            <div class="card-body" style="text-align:center;padding:40px 24px;color:var(--text-muted)">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="margin-bottom:12px;opacity:0.35"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <div style="font-size:14px;font-weight:500;margin-bottom:6px;color:var(--text-secondary)">Meetings are scheduled by admin</div>
+              <div style="font-size:13px">Meetings you're invited to will appear in the Upcoming Meetings list.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<script>
+let ME              = null;
+let isAdmin         = false;
+let allMeetings     = [];
+let allUsers        = {};   // uid → user object
+let calYear, calMonth;
+let EDIT_MEETING_ID = null;
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const TYPE_BADGE  = { 'Online (video call)': 'badge-blue', 'In-person': 'badge-green', 'Hybrid': 'badge-amber' };
+const TYPE_LABEL  = { 'Online (video call)': 'Online', 'In-person': 'In Person', 'Hybrid': 'Hybrid' };
+const TYPE_COLOR  = { 'Online (video call)': 'var(--aunua-blue)', 'In-person': 'var(--aunua-green)', 'Hybrid': 'var(--aunua-amber)' };
+
+// ── Boot ────────────────────────────────────────────────────────────────────
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href = 'signin.html'; return; }
+  ME = JSON.parse(localStorage.getItem('agtUser'));
+  if (!ME) { window.location.href = 'signin.html'; return; }
+  isAdmin = !!ME.isAdmin;
+
+  const parts = ME.name.split(' ');
+  document.getElementById('sidebar-avatar').textContent = ME.initials;
+  document.getElementById('sidebar-avatar').style.background = ME.color || 'var(--aunua-green)';
+  document.getElementById('sidebar-name').textContent = parts[0] + ' ' + (parts[1]?.[0] || '') + '.';
+  document.getElementById('sidebar-role').textContent = ME.role;
+
+  if (isAdmin) {
+    document.getElementById('nav-review').style.display  = 'flex';
+    document.getElementById('btn-schedule').style.display = 'inline-flex';
+    document.getElementById('schedule-form').style.display = 'block';
+    await loadAllUsers();
+    buildAttendeeList([]);
+  } else {
+    document.getElementById('member-info-panel').style.display = 'block';
+  }
+
+  // Initialise calendar to current month
+  const today = new Date();
+  calYear  = today.getFullYear();
+  calMonth = today.getMonth();
+  resetDateToToday();
+
+  await loadMeetings();
+});
+
+// ── Users ────────────────────────────────────────────────────────────────────
+async function loadAllUsers() {
+  try {
+    const snap = await db.collection('users').get();
+    snap.forEach(doc => { allUsers[doc.id] = { uid: doc.id, ...doc.data() }; });
+  } catch(e) { console.warn('loadAllUsers', e); }
+}
+
+function buildAttendeeList(selectedUids) {
+  const el = document.getElementById('mtg-attendee-list');
+  const users = Object.values(allUsers);
+  if (!users.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--text-muted);padding:6px 0">No registered members yet.</div>';
+    return;
+  }
+  el.innerHTML = users.map(u => `
+    <label class="attendee-row">
+      <input type="checkbox" value="${u.uid}" ${selectedUids.includes(u.uid) ? 'checked' : ''}
+        onchange="syncSelectAll()">
+      <div class="avatar" style="background:${u.color||'#31A050'};width:26px;height:26px;font-size:10px;flex-shrink:0">${u.initials||'?'}</div>
+      <div>
+        <div style="font-size:13px;font-weight:500;line-height:1.2">${u.name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${u.role||'Member'}</div>
+      </div>
+    </label>`).join('');
+  syncSelectAll();
+}
+
+function toggleAllAttendees(checked) {
+  document.querySelectorAll('#mtg-attendee-list input[type="checkbox"]').forEach(cb => cb.checked = checked);
+}
+
+function syncSelectAll() {
+  const boxes = [...document.querySelectorAll('#mtg-attendee-list input[type="checkbox"]')];
+  document.getElementById('invite-all').checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+}
+
+// ── Load meetings ─────────────────────────────────────────────────────────────
+async function loadMeetings() {
+  try {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    let snap;
+    if (isAdmin) {
+      // Admin sees all upcoming meetings
+      const todayTs = firebase.firestore.Timestamp.fromDate(startOfToday);
+      snap = await db.collection('meetings').where('date', '>=', todayTs).orderBy('date').get();
+      allMeetings = [];
+      snap.forEach(doc => allMeetings.push({ id: doc.id, ...doc.data() }));
+    } else {
+      // Members only see meetings they are invited to
+      snap = await db.collection('meetings').where('inviteeUids', 'array-contains', ME.uid).get();
+      allMeetings = [];
+      snap.forEach(doc => allMeetings.push({ id: doc.id, ...doc.data() }));
+      // Filter upcoming and sort client-side (avoids composite index requirement)
+      allMeetings = allMeetings
+        .filter(m => m.date && m.date.toDate() >= startOfToday)
+        .sort((a, b) => a.date.toMillis() - b.date.toMillis());
+    }
+
+    renderUpcoming();
+    buildCalendar();
+  } catch(e) {
+    console.error('loadMeetings:', e);
+    document.getElementById('upcoming-list').innerHTML =
+      '<div style="font-size:13px;color:var(--text-muted)">Unable to load meetings.</div>';
+    buildCalendar();
+  }
+}
+
+// ── Render upcoming list ───────────────────────────────────────────────────────
+function renderUpcoming() {
+  const el = document.getElementById('upcoming-list');
+  if (!allMeetings.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--text-muted);padding:8px 0">No upcoming meetings scheduled.</div>';
+    return;
+  }
+  el.innerHTML = allMeetings.map(m => {
+    const d        = m.date.toDate();
+    const day      = d.getDate();
+    const mon      = d.toLocaleString('en-GB', { month: 'short' });
+    const timeStr  = [m.startTime, m.endTime].filter(Boolean).join(' – ');
+    const meta     = [timeStr, m.inviteeNames].filter(Boolean).join(' · ');
+    const badge    = TYPE_BADGE[m.type] || 'badge-blue';
+    const label    = TYPE_LABEL[m.type] || m.type || 'Meeting';
+    const adminBtns = isAdmin
+      ? `<div style="display:flex;gap:4px;margin-left:6px;flex-shrink:0">
+           <button class="mtg-action-btn" onclick="editMeeting('${m.id}')" title="Edit meeting">✏️ Edit</button>
+           <button class="mtg-action-btn danger" onclick="deleteMeeting('${m.id}')" title="Delete meeting">🗑</button>
+         </div>`
+      : '';
+    return `<div class="meeting-item" style="flex-wrap:wrap;gap:8px">
+      <div class="meeting-time-badge">
+        <div class="meeting-time-day">${day}</div>
+        <div class="meeting-time-mon">${mon}</div>
+      </div>
+      <div class="meeting-info" style="flex:1;min-width:0">
+        <div class="meeting-title">${m.title}</div>
+        <div class="meeting-meta">${meta}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+        <span class="badge ${badge}">${label}</span>
+        ${adminBtns}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Calendar ─────────────────────────────────────────────────────────────────
+function buildCalendar() {
+  const cal = document.getElementById('calendar');
+  if (!cal) return;
+  document.getElementById('cal-month').textContent = MONTH_NAMES[calMonth] + ' ' + calYear;
+
+  const days = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  let html = days.map(d => `<div class="cal-day-label">${d}</div>`).join('');
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+  const today    = new Date();
+  const todayDay = (today.getFullYear() === calYear && today.getMonth() === calMonth) ? today.getDate() : -1;
+
+  const meetingDays = new Set(
+    allMeetings.map(m => {
+      const d = m.date.toDate();
+      return (d.getFullYear() === calYear && d.getMonth() === calMonth) ? d.getDate() : null;
+    }).filter(Boolean)
+  );
+
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day other-month"></div>`;
+  for (let d = 1; d <= lastDate; d++) {
+    const isToday  = d === todayDay;
+    const hasEvent = meetingDays.has(d) && !isToday;
+    html += `<div class="cal-day ${isToday ? 'today' : ''} ${hasEvent ? 'has-event' : ''}" onclick="selectDay(this)">${d}</div>`;
+  }
+  cal.innerHTML = html;
+}
+
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } buildCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } buildCalendar(); }
+
+function selectDay(el) {
+  document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+  if (!el.classList.contains('today')) el.classList.add('selected');
+}
+
+// ── Schedule / Edit meeting ───────────────────────────────────────────────────
+async function scheduleMeeting() {
+  if (!isAdmin) return;
+  const title   = document.getElementById('mtg-title').value.trim();
+  const dateStr = document.getElementById('mtg-date').value;
+  if (!title)   { showToast('Please enter a meeting title'); return; }
+  if (!dateStr) { showToast('Please select a date'); return; }
+
+  const startTime = document.getElementById('mtg-start').value;
+  const endTime   = document.getElementById('mtg-end').value;
+  const type      = document.getElementById('mtg-type').value;
+  const notes     = document.getElementById('mtg-notes').value.trim();
+
+  // Collect invited UIDs from checkboxes
+  const inviteeUids = [...document.querySelectorAll('#mtg-attendee-list input:checked')].map(cb => cb.value);
+  if (!inviteeUids.length) { showToast('Please select at least one attendee'); return; }
+
+  // Build a short display string (max 3 names, then "+ N more")
+  const nameList = inviteeUids.map(uid => allUsers[uid]?.name?.split(' ')[0] || 'Unknown');
+  const inviteeNames = nameList.length <= 3
+    ? nameList.join(', ')
+    : nameList.slice(0, 3).join(', ') + ` + ${nameList.length - 3} more`;
+
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const [hour, minute]     = (startTime || '00:00').split(':').map(Number);
+  const meetingDate        = new Date(year, month - 1, day, hour, minute);
+
+  const btn = document.getElementById('btn-submit-mtg');
+  btn.disabled = true;
+  btn.textContent = EDIT_MEETING_ID ? 'Updating…' : 'Scheduling…';
+
+  const payload = {
+    title,
+    date:         firebase.firestore.Timestamp.fromDate(meetingDate),
+    dateStr,
+    startTime:    startTime || '',
+    endTime:      endTime   || '',
+    type,
+    inviteeUids,
+    inviteeNames,
+    notes,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  try {
+    if (EDIT_MEETING_ID) {
+      await db.collection('meetings').doc(EDIT_MEETING_ID).update(payload);
+      showToast('Meeting updated!');
+    } else {
+      payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      payload.createdBy = ME.uid;
+      await db.collection('meetings').add(payload);
+      showToast('Meeting scheduled!');
+    }
+    resetForm();
+    await loadMeetings();
+  } catch(e) {
+    console.error('scheduleMeeting:', e);
+    showToast('Failed — try again');
+    btn.disabled = false;
+    btn.textContent = EDIT_MEETING_ID ? 'Update Meeting' : 'Schedule Meeting';
+  }
+}
+
+function editMeeting(id) {
+  const m = allMeetings.find(x => x.id === id);
+  if (!m) return;
+  EDIT_MEETING_ID = id;
+
+  document.getElementById('mtg-title').value = m.title;
+  document.getElementById('mtg-date').value  = m.dateStr || '';
+  document.getElementById('mtg-start').value = m.startTime || '';
+  document.getElementById('mtg-end').value   = m.endTime   || '';
+  document.getElementById('mtg-type').value  = m.type || 'Online (video call)';
+  document.getElementById('mtg-notes').value = m.notes || '';
+
+  buildAttendeeList(m.inviteeUids || []);
+
+  document.getElementById('form-heading').textContent    = 'Edit Meeting';
+  document.getElementById('form-subheading').textContent = 'Update the details below';
+  document.getElementById('btn-submit-mtg').textContent  = 'Update Meeting';
+  document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+
+  document.getElementById('schedule-form').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('mtg-title').focus();
+}
+
+async function deleteMeeting(id) {
+  const m = allMeetings.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`Delete "${m.title}"? This cannot be undone.`)) return;
+  try {
+    await db.collection('meetings').doc(id).delete();
+    if (EDIT_MEETING_ID === id) resetForm();
+    showToast('Meeting deleted');
+    await loadMeetings();
+  } catch(e) {
+    showToast('Failed to delete meeting');
+    console.error(e);
+  }
+}
+
+function cancelEdit() { resetForm(); }
+
+function resetForm() {
+  EDIT_MEETING_ID = null;
+  document.getElementById('mtg-title').value = '';
+  document.getElementById('mtg-notes').value = '';
+  document.getElementById('invite-all').checked = false;
+  buildAttendeeList([]);
+  resetDateToToday();
+  document.getElementById('mtg-start').value = '14:00';
+  document.getElementById('mtg-end').value   = '15:00';
+  document.getElementById('mtg-type').value  = 'Online (video call)';
+  document.getElementById('form-heading').textContent    = 'Schedule a Meeting';
+  document.getElementById('form-subheading').textContent = 'Fill in the details below';
+  document.getElementById('btn-submit-mtg').textContent  = 'Schedule Meeting';
+  document.getElementById('btn-submit-mtg').disabled     = false;
+  document.getElementById('btn-cancel-edit').style.display = 'none';
+}
+
+function resetDateToToday() {
+  const t   = new Date();
+  const yyyy = t.getFullYear();
+  const mm   = String(t.getMonth() + 1).padStart(2, '0');
+  const dd   = String(t.getDate()).padStart(2, '0');
+  document.getElementById('mtg-date').value = `${yyyy}-${mm}-${dd}`;
+}
+
+function toggleScheduleForm() {
+  if (!isAdmin) return;
+  document.getElementById('schedule-form').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('mtg-title').focus();
+}
+
+async function signOut() {
+  try { await auth.signOut(); } catch(e) {}
+  localStorage.removeItem('agtUser');
+  window.location.href = 'index.html';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

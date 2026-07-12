@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Submit Your Idea — Aunua Grow Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<!-- SIGN-IN GATE (shown to guests) -->
+<div id="page-gate" style="display:none;min-height:100vh;align-items:center;justify-content:center;background:var(--surface);flex-direction:column">
+  <div style="background:white;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-lg);max-width:520px;width:100%;margin:24px">
+    <div class="pending-card">
+      <div class="pending-icon">💡</div>
+      <h2 style="font-family:var(--font-display);font-size:26px;color:var(--aunua-navy);margin-bottom:12px">Share your idea with the community</h2>
+      <p style="color:var(--text-secondary);font-size:15px;line-height:1.7;margin-bottom:24px">Idea submissions come from Aunua GT members, so we know who to connect you with. Create a free account (it takes under a minute) or sign in, and we'll bring you right back here.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
+        <a href="register.html?redirect=submit-idea.html" class="btn btn-primary btn-sm">Create a free account →</a>
+        <a href="signin.html?redirect=submit-idea.html" class="btn btn-outline btn-sm">Sign in</a>
+      </div>
+      <a href="index.html" style="font-size:12px;color:var(--text-muted);text-decoration:none">← Back to home</a>
+    </div>
+  </div>
+</div>
+
+<!-- SUBMISSION FORM -->
+<div class="form-page" id="page-form" style="display:none">
+  <div class="form-header">
+    <div class="form-header-brand">
+      <div class="logo-mark" style="width:32px;height:32px;font-size:17px">A</div>
+      <div>
+        <div class="logo-text" style="font-size:17px">Aunua GT</div>
+        <div class="logo-tag" style="font-size:10px">Idea Submission Portal</div>
+      </div>
+    </div>
+    <a href="dashboard.html" class="btn btn-ghost btn-sm">← Back to dashboard</a>
+  </div>
+
+  <div class="form-body">
+    <div class="form-card">
+      <div class="form-steps">
+        <div class="form-step active" id="step-1">
+          <div class="step-num">1</div>
+          <div>Your idea</div>
+        </div>
+        <div class="form-step" id="step-2">
+          <div class="step-num">2</div>
+          <div>How to achieve it</div>
+        </div>
+        <div class="form-step" id="step-3">
+          <div class="step-num">3</div>
+          <div>Review</div>
+        </div>
+      </div>
+
+      <div class="form-inner">
+        <!-- STEP 1: IDEA -->
+        <div class="form-section active" id="section-1">
+          <h2 class="form-section-title">Describe your idea</h2>
+          <p class="form-section-desc">What's the big idea? Don't worry about it being perfect — we want to understand the core of what you're thinking. You're submitting as <strong id="submitting-as">…</strong>.</p>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Idea title *</label>
+              <input type="text" id="f-idea-title" placeholder="Give your idea a clear, memorable name" />
+            </div>
+            <div class="form-group full">
+              <label>Category *</label>
+              <select id="f-category">
+                <option value="">Select a category</option>
+                <option>Mental Health & Wellbeing</option>
+                <option>Youth Empowerment</option>
+                <option>Education & Learning</option>
+                <option>Sustainability & Environment</option>
+                <option>Community & Inclusion</option>
+                <option>Technology & Innovation</option>
+                <option>Arts & Culture</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>ROAR Category *</label>
+              <select id="f-roar-category">
+                <option value="">Select a ROAR category</option>
+                <option value="Recognition">Recognition — Recognizing your strengths, gifts, and greatness</option>
+                <option value="Openness">Openness — Opening up self-awareness and perception of the world</option>
+                <option value="Acceptance">Acceptance — Accepting yourself and those around you</option>
+                <option value="Reconnecting">Reconnecting — Reconnecting with others to feel part of something bigger</option>
+              </select>
+              <span style="font-size:12px;color:var(--text-muted);margin-top:4px;display:block">ROAR is Aunua GT's personal development framework. Which principle best represents your idea?</span>
+            </div>
+            <div class="form-group full">
+              <label>Describe your idea *</label>
+              <textarea id="f-idea-desc" placeholder="Explain what your idea is, who it's for, and what problem it solves or what impact it could have. Be as detailed as you like." rows="6"></textarea>
+            </div>
+            <div class="form-group full">
+              <label>What inspired this idea?</label>
+              <textarea id="f-inspiration" placeholder="What personal experience, story, or observation made you think of this?" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: APPROACH -->
+        <div class="form-section" id="section-2">
+          <h2 class="form-section-title">How can it be achieved?</h2>
+          <p class="form-section-desc">Share your thinking on how this idea could be brought to life — there are no wrong answers.</p>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Your proposed approach</label>
+              <textarea id="f-approach" placeholder="How do you think this idea could be developed? What steps, resources, or partnerships might be needed?" rows="5"></textarea>
+            </div>
+            <div class="form-group full">
+              <label>What support are you looking for?</label>
+              <textarea id="f-support" placeholder="What kind of help would make the biggest difference? e.g. mentorship, technical skills, funding, connections, etc." rows="4"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Timeline expectation</label>
+              <select id="f-timeline">
+                <option value="">Select timeline</option>
+                <option>Less than 3 months</option>
+                <option>3–6 months</option>
+                <option>6–12 months</option>
+                <option>1–2 years</option>
+                <option>Long-term / ongoing</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Team / solo?</label>
+              <select id="f-team">
+                <option value="">Select</option>
+                <option>Just me (solo)</option>
+                <option>I have a small team</option>
+                <option>Looking to build a team</option>
+                <option>Open to collaboration</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: REVIEW -->
+        <div class="form-section" id="section-3">
+          <h2 class="form-section-title">Review your submission</h2>
+          <p class="form-section-desc">Please check everything looks correct before submitting.</p>
+          <div id="review-preview" style="background:var(--surface);border-radius:var(--radius-sm);padding:20px;border:1px solid var(--border);font-size:14px;"></div>
+          <div style="margin-top:20px;display:flex;align-items:flex-start;gap:10px">
+            <input type="checkbox" id="f-consent" style="width:16px;height:16px;margin-top:2px" />
+            <label for="f-consent" style="font-size:13px;color:var(--text-secondary);line-height:1.5">I consent to Aunua storing and processing my idea submission so the team can review it. I understand that if approved, my idea will be visible to the Aunua GT community, and I will be notified by email.</label>
+          </div>
+        </div>
+
+        <div class="form-nav">
+          <button class="btn btn-outline btn-sm" id="btn-back" onclick="formBack()" style="display:none">← Back</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-navy btn-sm" id="btn-next" onclick="formNext()">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS / PENDING -->
+<div id="page-success" style="display:none;min-height:100vh;align-items:center;justify-content:center;background:var(--surface);flex-direction:column">
+  <div style="background:white;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-lg);max-width:520px;width:100%;margin:24px">
+    <div class="pending-card">
+      <div class="pending-icon">🌱</div>
+      <h2 style="font-family:var(--font-display);font-size:26px;color:var(--aunua-navy);margin-bottom:12px">Thank you, <span id="pending-name">Sarah</span>!</h2>
+      <p style="color:var(--text-secondary);font-size:15px;line-height:1.7;margin-bottom:24px">Your idea has been submitted to the Aunua GT team. We review each idea carefully to ensure we can provide the right support and connections.</p>
+      <div style="background:var(--aunua-green-light);border-radius:var(--radius);padding:20px;margin-bottom:24px;text-align:left">
+        <div style="font-weight:500;color:var(--aunua-green-dark);margin-bottom:8px;font-size:14px">What happens next?</div>
+        <div style="font-size:13px;color:var(--aunua-green-dark);display:flex;flex-direction:column;gap:8px">
+          <div>👀 Our team reviews your idea within 3–5 business days</div>
+          <div>📧 You'll be notified by email once it's reviewed</div>
+          <div>✅ If approved, your idea goes live for the community to see</div>
+          <div>🤝 Other members can then collab and support your idea</div>
+        </div>
+      </div>
+      <a href="dashboard.html" class="btn btn-outline btn-sm">← Back to dashboard</a>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<script>
+let formStep = 1;
+const totalSteps = 3;
+let ME = null;        // { uid, name, email, ... } from localStorage
+let MYPROFILE = {};   // users/{uid} Firestore doc (location, bio, skills…)
+
+auth.onAuthStateChanged(async user => {
+  if (!user) {
+    document.getElementById('page-gate').style.display = 'flex';
+    document.getElementById('page-form').style.display = 'none';
+    return;
+  }
+  ME = JSON.parse(localStorage.getItem('agtUser') || 'null');
+  if (!ME || ME.uid !== user.uid) {
+    // Signed in with Firebase but no local session — rebuild from the profile doc
+    try {
+      const snap = await db.collection('users').doc(user.uid).get();
+      const d = snap.exists ? snap.data() : {};
+      ME = { uid: user.uid, name: d.name || user.email, email: d.email || user.email,
+             initials: d.initials || 'U', color: d.color || '#31A050',
+             role: d.role || 'Member', isAdmin: !!d.isAdmin };
+    } catch(e) {
+      ME = { uid: user.uid, name: user.email, email: user.email };
+    }
+  }
+  try {
+    const snap = await db.collection('users').doc(user.uid).get();
+    if (snap.exists) MYPROFILE = snap.data();
+  } catch(e) {}
+
+  document.getElementById('submitting-as').textContent = ME.name + ' (' + ME.email + ')';
+  document.getElementById('page-gate').style.display = 'none';
+  document.getElementById('page-form').style.display = '';
+});
+
+function formNext() {
+  if (formStep === 1) {
+    const title = document.getElementById('f-idea-title').value.trim();
+    const desc = document.getElementById('f-idea-desc').value.trim();
+    const roar = document.getElementById('f-roar-category').value;
+    if (!title || !desc) { showToast('Please fill in the idea title and description'); return; }
+    if (!roar) { showToast('Please select a ROAR category for your idea'); return; }
+  }
+  if (formStep === 3) {
+    if (!document.getElementById('f-consent').checked) { showToast('Please confirm your consent to proceed'); return; }
+    submitIdea(); return;
+  }
+  if (formStep === 2) buildReview();
+  formStep++;
+  updateFormStep();
+}
+
+function formBack() {
+  if (formStep > 1) { formStep--; updateFormStep(); }
+}
+
+function updateFormStep() {
+  for (let i = 1; i <= totalSteps; i++) {
+    const step = document.getElementById('step-' + i);
+    const section = document.getElementById('section-' + i);
+    step.classList.remove('active', 'completed');
+    if (section) section.classList.remove('active');
+    if (i < formStep) step.classList.add('completed');
+    else if (i === formStep) { step.classList.add('active'); if (section) section.classList.add('active'); }
+  }
+  document.getElementById('btn-back').style.display = formStep > 1 ? 'inline-flex' : 'none';
+  document.getElementById('btn-next').textContent = formStep === totalSteps ? 'Submit idea →' : 'Continue →';
+}
+
+function buildReview() {
+  const f = (id) => document.getElementById(id)?.value || '—';
+  document.getElementById('review-preview').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-bottom:16px">
+      <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:2px">Submitted by</div><div>${ME?.name || '—'}</div></div>
+      <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:2px">Email</div><div>${ME?.email || '—'}</div></div>
+      <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:2px">Category</div><div>${f('f-category')}</div></div>
+      <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:2px">ROAR Category</div><div style="font-weight:500;color:var(--aunua-green-dark)">${document.getElementById('f-roar-category')?.options[document.getElementById('f-roar-category')?.selectedIndex]?.text?.split(' — ')[0] || '—'}</div></div>
+    </div>
+    <div style="margin-bottom:10px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:4px">Idea title</div><div style="font-weight:500;font-size:15px;color:var(--aunua-navy)">${f('f-idea-title')}</div></div>
+    <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:4px">Description</div><div style="font-size:13px;line-height:1.6">${f('f-idea-desc')}</div></div>
+  `;
+}
+
+async function submitIdea() {
+  const fv = id => document.getElementById(id)?.value?.trim() || '';
+  const btn = document.getElementById('btn-next');
+  btn.textContent = 'Submitting…';
+  btn.disabled = true;
+  const nameParts = (ME.name || '').split(' ');
+  try {
+    await db.collection('submissions').add({
+      uid:         ME.uid,
+      firstName:   nameParts[0] || '',
+      lastName:    nameParts.slice(1).join(' '),
+      email:       ME.email || '',
+      phone:       '',
+      location:    MYPROFILE.location || '',
+      ageGroup:    '',
+      background:  MYPROFILE.bio || MYPROFILE.skills || '',
+      ideaTitle:   fv('f-idea-title'), category:  fv('f-category'),
+      roarCategory:fv('f-roar-category'),
+      ideaDesc:    fv('f-idea-desc'),  inspiration:fv('f-inspiration'),
+      approach:    fv('f-approach'),   support:   fv('f-support'),
+      timeline:    fv('f-timeline'),   team:      fv('f-team'),
+      status:      'pending',
+      submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('pending-name').textContent = nameParts[0] || 'friend';
+    document.getElementById('page-form').style.display  = 'none';
+    document.getElementById('page-success').style.display = 'flex';
+  } catch(e) {
+    btn.textContent = 'Submit idea →';
+    btn.disabled = false;
+    showToast('Submission failed — please check your connection and try again');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

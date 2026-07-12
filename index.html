@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aunua Grow Together — Collaboration Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+html{scroll-behavior:smooth}
+
+/* Compact hero so the ideas section peeks above the fold */
+.landing-page{min-height:auto}
+.landing-hero{padding:56px 48px 48px}
+
+/* Live "ideas open" pill in the hero */
+.hero-ideas-cue{display:none;align-items:center;gap:10px;margin:26px auto 0;padding:10px 22px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:white;font-size:13px;font-weight:500;text-decoration:none;transition:all 0.2s;width:fit-content}
+.hero-ideas-cue:hover{background:rgba(49,160,80,0.25);border-color:var(--aunua-green);transform:translateY(2px)}
+.hero-ideas-cue .cue-arrow{animation:cueBounce 1.8s ease-in-out infinite}
+@keyframes cueBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--aunua-green);flex-shrink:0;animation:livePulse 1.8s infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(49,160,80,0.55)}70%{box-shadow:0 0 0 9px rgba(49,160,80,0)}100%{box-shadow:0 0 0 0 rgba(49,160,80,0)}}
+
+/* Ideas section */
+#community-ideas{background:linear-gradient(180deg,#eaf4ef 0%,var(--surface) 45%);border-top:4px solid var(--aunua-green)}
+.lp-ideas-section{max-width:1100px;margin:0 auto;padding:64px 40px 72px}
+.lp-ideas-header{text-align:center;margin-bottom:36px}
+.lp-eyebrow{display:inline-flex;align-items:center;gap:9px;background:white;border:1px solid var(--aunua-green-mid);color:var(--aunua-green-dark);font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;padding:7px 16px;border-radius:999px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.lp-ideas-header h2{font-family:var(--font-display);font-size:34px;color:var(--aunua-navy);margin-bottom:10px;line-height:1.2}
+.lp-ideas-header p{font-size:15px;color:var(--text-secondary);max-width:560px;margin:0 auto;line-height:1.7}
+
+.lp-ideas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.lp-idea-card{background:white;border-radius:var(--radius);border:1px solid var(--border);border-top:4px solid var(--aunua-green);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;overflow:hidden;transition:box-shadow 0.2s,transform 0.2s;opacity:0;transform:translateY(16px);animation:lpCardIn 0.55s ease forwards}
+.lp-idea-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-4px)}
+@keyframes lpCardIn{to{opacity:1;transform:translateY(0)}}
+.lp-idea-body{padding:22px;flex:1}
+.lp-idea-meta{font-size:11px;color:var(--text-muted);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.lp-idea-title{font-family:var(--font-display);font-size:18px;color:var(--aunua-navy);margin-bottom:8px;line-height:1.3}
+.lp-idea-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.lp-idea-desc{font-size:13px;line-height:1.7;color:var(--text-secondary)}
+.lp-idea-footer{padding:14px 22px;border-top:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lp-collab-btn{box-shadow:0 2px 8px rgba(49,160,80,0.35)}
+.lp-ideas-cta{display:flex;justify-content:center;gap:12px;margin-top:36px;flex-wrap:wrap}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="landing-page">
+  <nav class="landing-nav">
+    <div class="landing-logo">
+      <div class="logo-mark">A</div>
+      <div>
+        <div class="logo-text">Aunua GT</div>
+        <div class="logo-tag">Grow Together</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a href="signin.html" class="btn btn-ghost btn-sm">Sign In</a>
+      <a href="register.html" class="btn btn-primary btn-sm">Join Free</a>
+    </div>
+  </nav>
+
+  <div class="landing-hero">
+    <div class="hero-content">
+      <div class="hero-badge">Now open for new idea submissions</div>
+      <h1 class="hero-title">
+        Great ideas deserve<br><em>the right people</em>
+      </h1>
+      <p class="hero-desc">
+        Aunua GT is a dedicated space where changemakers, innovators, and community leaders come together. Create your free account, collaborate on ideas you love, and share your own whenever you're ready.
+      </p>
+      <div class="hero-actions">
+        <a href="register.html" class="btn btn-primary">
+          Join the community
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <a href="submit-idea.html" class="btn btn-ghost">Submit an idea</a>
+        <a href="signin.html" class="btn btn-ghost">Already a member? Sign in</a>
+      </div>
+      <a href="#community-ideas" id="hero-ideas-cue" class="hero-ideas-cue">
+        <span class="live-dot"></span>
+        <span id="hero-ideas-cue-text">Ideas are open for collaboration</span>
+        <svg class="cue-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M8 3v10M4 9l4 4 4-4"/></svg>
+      </a>
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="stat-num">127</div>
+          <div class="stat-label">Ideas Submitted</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">84</div>
+          <div class="stat-label">Members</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">23</div>
+          <div class="stat-label">Active Projects</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">12</div>
+          <div class="stat-label">Countries</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APPROVED COMMUNITY IDEAS -->
+<section id="community-ideas" style="display:none">
+  <div class="lp-ideas-section">
+    <div class="lp-ideas-header">
+      <div class="lp-eyebrow"><span class="live-dot"></span> Live from the community</div>
+      <h2>Ideas waiting for a collaborator like you</h2>
+      <p>Real ideas from real changemakers, approved and open right now. See one that sparks something? Hit <strong>Collab</strong> and team up.</p>
+    </div>
+    <div class="lp-ideas-grid" id="lp-ideas-grid"></div>
+    <div class="lp-ideas-cta">
+      <a href="roar.html?category=Recognition" class="btn btn-outline">Explore all ideas in ROAR →</a>
+      <a href="submit-idea.html" class="btn btn-primary">Add your own idea</a>
+    </div>
+  </div>
+</section>
+
+<script>
+let lpIsMember = false;
+const lpIdeas = {};
+
+auth.onAuthStateChanged(user => {
+  lpIsMember = !!(user && localStorage.getItem('agtUser'));
+});
+
+const ROAR_COLORS = { Recognition:'#31A050', Openness:'#367DF9', Acceptance:'#BA7517', Reconnecting:'#D85A30' };
+
+async function loadApprovedIdeas() {
+  try {
+    const snap = await db.collection('submissions').where('status', '==', 'approve').get();
+    if (snap.empty) return;
+
+    const esc = t => String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const items = [];
+    snap.forEach(doc => items.push({ id: doc.id, ...doc.data() }));
+    items.sort((a,b) => (b.submittedAt?.toMillis?.()||0) - (a.submittedAt?.toMillis?.()||0));
+    const shown = items.slice(0, 6);
+
+    document.getElementById('lp-ideas-grid').innerHTML = shown.map((s, i) => {
+      lpIdeas[s.id] = s;
+      const ts = s.submittedAt?.toDate ? s.submittedAt.toDate() : new Date();
+      const dateStr = ts.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+      const desc = (s.ideaDesc || '').substring(0, 160) + ((s.ideaDesc || '').length > 160 ? '…' : '');
+      const accent = ROAR_COLORS[s.roarCategory] || '#31A050';
+      return `<div class="lp-idea-card" style="border-top-color:${accent};animation-delay:${i * 0.09}s">
+        <div class="lp-idea-body">
+          <div class="lp-idea-meta"><span class="live-dot" style="background:${accent};animation:none"></span> Community idea · ${dateStr}</div>
+          <div class="lp-idea-title">${esc(s.ideaTitle) || 'Untitled'}</div>
+          <div class="lp-idea-tags">
+            ${s.category ? `<span class="tag">${esc(s.category)}</span>` : ''}
+            ${s.roarCategory ? `<span class="tag" style="background:var(--aunua-green-light);color:var(--aunua-green-dark);border-color:var(--aunua-green-mid)">${esc(s.roarCategory)}</span>` : ''}
+          </div>
+          <div class="lp-idea-desc">${esc(desc)}</div>
+        </div>
+        <div class="lp-idea-footer">
+          <span style="font-size:12px;color:var(--text-muted)">Open to collaboration</span>
+          <button class="btn btn-primary btn-sm lp-collab-btn" onclick="collab('${s.id}')">🤝 Collab →</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('community-ideas').style.display = '';
+
+    // Light up the hero pill with the live count
+    const cue = document.getElementById('hero-ideas-cue');
+    document.getElementById('hero-ideas-cue-text').textContent =
+      items.length === 1 ? '1 idea is open for collaboration' : items.length + ' ideas are open for collaboration';
+    cue.style.display = 'inline-flex';
+  } catch(e) {
+    console.warn('Could not load community ideas', e);
+  }
+}
+
+function collab(id) {
+  const s = lpIdeas[id];
+  const cat = s?.roarCategory || 'Recognition';
+  const target = 'roar.html?category=' + encodeURIComponent(cat) + '&idea=' + encodeURIComponent(id);
+  if (lpIsMember) {
+    // Already signed in — jump straight to the idea to show interest
+    window.location.href = target;
+  } else {
+    // Guests sign in first (or register via idea submission), then land back on this idea
+    window.location.href = 'signin.html?redirect=' + encodeURIComponent(target);
+  }
+}
+
+loadApprovedIdeas();
+</script>
+</body>
+</html>

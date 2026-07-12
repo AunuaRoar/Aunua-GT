@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Aunua Grow Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .admin-info-box {
+    background: var(--aunua-amber-light);
+    border: 1px solid rgba(186,117,23,0.25);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--aunua-amber);
+    margin-bottom: 20px;
+    display: none;
+  }
+  .admin-info-box.show { display: block; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-mark" style="width:36px;height:36px;font-size:19px">A</div>
+      <div>
+        <div style="font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--aunua-navy)">Aunua GT</div>
+        <div style="font-size:11px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase">Grow Together</div>
+      </div>
+    </div>
+
+    <!-- Login type toggle -->
+    <div class="login-type-toggle">
+      <button class="login-type-btn active" id="btn-member-tab" onclick="setLoginType('member')">
+        👤 Member Login
+      </button>
+      <button class="login-type-btn" id="btn-admin-tab" onclick="setLoginType('admin')">
+        🔐 Admin Login
+      </button>
+    </div>
+
+    <h2 class="login-title" id="login-title">Welcome back</h2>
+    <p class="login-sub" id="login-sub">Sign in to access your Aunua GT collaboration space.</p>
+
+    <div class="admin-info-box" id="admin-info-box">
+      Admin access is restricted to the Aunua GT team. If you're a member, please use the Member Login tab.
+    </div>
+
+    <div id="collab-notice" style="display:none;background:var(--aunua-green-light);border:1px solid var(--aunua-green-mid);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--aunua-green-dark);margin-bottom:20px;line-height:1.6">
+      🤝 You need an account to collaborate on that idea. Already a member? Sign in below and we'll take you right back to it. New here? <a id="collab-register-link" href="register.html" style="color:var(--aunua-green-dark);font-weight:600">Create a free account →</a>
+    </div>
+
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Email address</label>
+      <input type="email" id="login-email" placeholder="your@email.com" />
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Password</label>
+      <input type="password" id="login-pw" placeholder="••••••••" />
+    </div>
+
+    <!-- Admin-only field -->
+    <div class="admin-field" id="admin-pin-field">
+      <label>Admin Access Code</label>
+      <input type="password" id="login-pin" placeholder="Enter your admin code" />
+    </div>
+
+    <button class="btn btn-navy" style="width:100%;justify-content:center;margin-bottom:16px;margin-top:6px" onclick="doLogin()" id="signin-btn">
+      Sign in as Member →
+    </button>
+
+    <div style="text-align:center;margin-bottom:20px">
+      <span class="text-muted">Don't have an account? </span>
+      <a id="register-link" href="register.html" style="color:var(--aunua-green);font-size:13px;font-weight:500;text-decoration:none">Create one →</a>
+    </div>
+
+    <div style="margin-top:16px;text-align:center">
+      <a href="index.html" style="font-size:12px;color:var(--text-muted);text-decoration:none">← Back to home</a>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<script>
+let currentLoginType = 'member';
+
+// Arrived via a Collab / show-interest link — explain the sign-in-or-register step
+const signinRedirect = new URLSearchParams(window.location.search).get('redirect') || '';
+if (signinRedirect) {
+  document.getElementById('collab-notice').style.display = 'block';
+  const regUrl = 'register.html?redirect=' + encodeURIComponent(signinRedirect);
+  document.getElementById('collab-register-link').href = regUrl;
+  document.getElementById('register-link').href = regUrl;
+}
+
+function setLoginType(type) {
+  currentLoginType = type;
+  const memberTab  = document.getElementById('btn-member-tab');
+  const adminTab   = document.getElementById('btn-admin-tab');
+  const pinField   = document.getElementById('admin-pin-field');
+  const infoBox    = document.getElementById('admin-info-box');
+  const title      = document.getElementById('login-title');
+  const sub        = document.getElementById('login-sub');
+  const btn        = document.getElementById('signin-btn');
+  if (type === 'admin') {
+    memberTab.classList.remove('active');
+    adminTab.classList.add('active', 'admin');
+    pinField.classList.add('show');
+    infoBox.classList.add('show');
+    title.textContent = 'Admin Sign In';
+    sub.textContent   = 'Sign in to access the Aunua GT admin dashboard.';
+    btn.textContent   = 'Sign in as Admin →';
+    btn.style.background = 'var(--aunua-amber)';
+    document.getElementById('login-email').placeholder = 'admin@aunua.org';
+  } else {
+    adminTab.classList.remove('active', 'admin');
+    memberTab.classList.add('active');
+    pinField.classList.remove('show');
+    infoBox.classList.remove('show');
+    title.textContent = 'Welcome back';
+    sub.textContent   = 'Sign in to access your Aunua GT collaboration space.';
+    btn.textContent   = 'Sign in as Member →';
+    btn.style.background = '';
+    document.getElementById('login-email').placeholder = 'your@email.com';
+  }
+}
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-pw').value.trim();
+  if (!email || !pw) { showToast('Please enter your email and password'); return; }
+
+  const btn     = document.getElementById('signin-btn');
+  const origTxt = btn.textContent;
+  btn.textContent = 'Signing in…';
+  btn.disabled    = true;
+
+  try {
+    const cred = await auth.signInWithEmailAndPassword(email, pw);
+    const uid  = cred.user.uid;
+
+    const userRef  = db.collection('users').doc(uid);
+    const userSnap = await userRef.get();
+    let userData;
+
+    if (!userSnap.exists) {
+      const raw  = email.split('@')[0].replace(/[._-]/g, ' ');
+      const name = raw.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      const inits = name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || 'U';
+      const PALETTE = ['#31A050','#367DF9','#BA7517','#D85A30','#7B5EA7','#24803E'];
+      const color   = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      // Always create as a plain member — admin role is only granted after
+      // the access-code check below (rules block self-created admin docs).
+      userData = { uid, email, name, initials: inits, color, role: 'Member', isAdmin: false, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+      await userRef.set(userData);
+    } else {
+      userData = { uid, ...userSnap.data() };
+    }
+
+    // Block removed users from signing in
+    if (userData.disabled) {
+      await auth.signOut();
+      btn.disabled = false; btn.textContent = origTxt;
+      showToast('Your access to this platform has been removed. Please contact an admin.');
+      return;
+    }
+
+    // Admin access code check
+    if (currentLoginType === 'admin') {
+      const pin = document.getElementById('login-pin').value.trim();
+      if (!pin) {
+        await auth.signOut();
+        btn.disabled = false; btn.textContent = origTxt;
+        showToast('Please enter your admin access code');
+        return;
+      }
+      const enteredHash = await sha256(pin);
+
+      let codeDoc;
+      try {
+        codeDoc = await db.collection('config').doc('adminCode').get();
+      } catch (e) {
+        console.error('Failed to read admin config:', e.code, e.message, e);
+        await auth.signOut();
+        btn.disabled = false; btn.textContent = origTxt;
+        showToast('Could not verify admin code — check Firestore rules are deployed');
+        return;
+      }
+
+      if (!codeDoc.exists) {
+        // First-time setup: store the code hash and grant admin
+        try {
+          await db.collection('config').doc('adminCode').set({
+            codeHash: enteredHash,
+            setAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          showToast('Admin access code set for the first time!');
+        } catch (e) {
+          console.error('Failed to save admin config:', e.code, e.message, e);
+          await auth.signOut();
+          btn.disabled = false; btn.textContent = origTxt;
+          showToast('Could not save admin code — check Firestore rules are deployed');
+          return;
+        }
+      } else if (codeDoc.data().codeHash !== enteredHash) {
+        await auth.signOut();
+        btn.disabled = false; btn.textContent = origTxt;
+        showToast('Invalid admin access code');
+        return;
+      }
+      // Grant admin role if not already set
+      if (!userData.isAdmin) {
+        try {
+          await userRef.update({ isAdmin: true, role: 'Admin' });
+        } catch (e) {
+          console.error('Failed to grant admin role:', e.code, e.message, e);
+          await auth.signOut();
+          btn.disabled = false; btn.textContent = origTxt;
+          showToast('Could not update your role — check Firestore rules');
+          return;
+        }
+        userData.isAdmin = true;
+        userData.role = 'Admin';
+      }
+    } else if (userData.isAdmin) {
+      // Admin account must use the Admin Login tab
+      await auth.signOut();
+      btn.disabled = false; btn.textContent = origTxt;
+      setLoginType('admin');
+      showToast('Admin accounts require an access code — use the Admin Login tab');
+      return;
+    }
+
+    localStorage.setItem('agtUser', JSON.stringify({
+      uid:      userData.uid,
+      name:     userData.name,
+      initials: userData.initials,
+      color:    userData.color || '#31A050',
+      role:     userData.role,
+      isAdmin:  !!userData.isAdmin,
+      email:    userData.email
+    }));
+
+    // Return guests to the page they came from (e.g. an idea they want to support)
+    const redirect = new URLSearchParams(window.location.search).get('redirect') || '';
+    window.location.href = /^(roar|submit-idea)\.html(\?[\w=&%.-]*)?$/.test(redirect) ? redirect : 'dashboard.html';
+
+  } catch (err) {
+    btn.disabled    = false;
+    btn.textContent = origTxt;
+    const c = err.code || '';
+    console.error('Sign-in error:', c, err.message, err);
+    if (c === 'auth/user-not-found' || c === 'auth/wrong-password' || c === 'auth/invalid-credential') {
+      showToast('Incorrect email or password');
+    } else if (c === 'auth/too-many-requests') {
+      showToast('Too many attempts — try again later');
+    } else if (c === 'auth/network-request-failed') {
+      showToast('Network error — check your connection');
+    } else if (c === 'permission-denied' || c.includes('permission')) {
+      showToast('Database permission denied — Firestore rules may need to be deployed');
+    } else {
+      showToast('Sign-in error. Please try again.');
+    }
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
